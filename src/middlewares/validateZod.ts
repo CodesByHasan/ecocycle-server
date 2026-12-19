@@ -9,7 +9,7 @@ export const zodValidator = <T>(schema: ZodType<T>): InputValidator<T> => {
 
     if (!result.success) {
       const details: ErrorDetail[] = result.error.issues.map((issue) => ({
-        field: issue.path.length > 0 ? issue.path.join('.') : 'body',
+        field: issue.path.length > 0 ? issue.path.join('.') : '',
         message: issue.message,
       }));
       return { success: false, details };

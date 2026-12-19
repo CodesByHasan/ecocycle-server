@@ -28,8 +28,11 @@ export const validateRequest = (validators: RequestValidators): RequestHandler =
       const result = await validator(req[part]);
       if (!result.success) {
         for (const issue of result.details) {
-          const field =
-            issue.field.startsWith(`${part}.`) || issue.field === part ? issue.field : `${part}.${issue.field}`;
+          const field = !issue.field
+            ? part
+            : issue.field.startsWith(`${part}.`) || issue.field === part
+              ? issue.field
+              : `${part}.${issue.field}`;
           details.push({ field, message: issue.message });
         }
       } else {
