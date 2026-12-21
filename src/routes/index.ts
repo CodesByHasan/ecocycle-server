@@ -6,6 +6,7 @@ import { AdminCategoryRoutes } from '../modules/category/category.admin.route';
 import { CategoryRoutes } from '../modules/category/category.route';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route';
 import { HealthRoutes } from '../modules/health/health.route';
+import { OperatorRoutes } from '../modules/operator/operator.route';
 import { UploadRoutes } from '../modules/upload/upload.route';
 
 interface ModuleRoute {
@@ -24,6 +25,7 @@ const moduleRoutes: ModuleRoute[] = [
   { path: '/uploads', route: UploadRoutes },
   { path: '/admin/categories', route: AdminCategoryRoutes },
   { path: '/admin/areas', route: AdminAreaRoutes },
+  { path: '/admin/operators', route: OperatorRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
