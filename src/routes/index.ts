@@ -7,6 +7,7 @@ import { CategoryRoutes } from '../modules/category/category.route';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route';
 import { HealthRoutes } from '../modules/health/health.route';
 import { OperatorRoutes } from '../modules/operator/operator.route';
+import { OperatorRequestRoutes } from '../modules/request/request.operator.route';
 import { RequestRoutes } from '../modules/request/request.route';
 import { AdminRequestRoutes } from '../modules/request/request.admin.route';
 import { UploadRoutes } from '../modules/upload/upload.route';
@@ -30,6 +31,7 @@ const moduleRoutes: ModuleRoute[] = [
   { path: '/admin/areas', route: AdminAreaRoutes },
   { path: '/admin/operators', route: OperatorRoutes },
   { path: '/admin/requests', route: AdminRequestRoutes },
+  { path: '/operator/requests', route: OperatorRequestRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
