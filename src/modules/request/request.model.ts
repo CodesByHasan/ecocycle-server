@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 import { USER_ROLES } from '../../constants/roles';
 import { PAYMENT_STATUSES, REQUEST_STATUSES, TIME_SLOTS } from './request.constants';
-import { ICollectionRequest, IRequestItem, IStatusHistory } from './request.interface';
+import { ICollectionRequest, IPaymentDetails, IRecyclingDetails, IRequestItem, IStatusHistory } from './request.interface';
 
 const itemSchema = new Schema<IRequestItem>(
   {
@@ -44,6 +44,26 @@ const collectionDetailsSchema = new Schema(
   { _id: false }
 );
 
+const paymentDetailsSchema = new Schema<IPaymentDetails>(
+  {
+    paidAt: { type: Date, required: true },
+    amount: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
+
+const recyclingDetailsSchema = new Schema<IRecyclingDetails>(
+  {
+    processedAt: { type: Date, required: true },
+    recycledWeightKg: { type: Number, required: true, min: 0 },
+    nonRecycledWeightKg: { type: Number, required: true, min: 0 },
+    centerId: { type: Schema.Types.ObjectId, ref: 'RecyclingCenter', default: null },
+    centerName: { type: String, default: null },
+    notes: { type: String, default: null, maxlength: 500 },
+  },
+  { _id: false }
+);
+
 const requestSchema = new Schema<ICollectionRequest>(
   {
     requestNumber: { type: String, required: true, unique: true },
@@ -70,6 +90,8 @@ const requestSchema = new Schema<ICollectionRequest>(
     operatorId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     schedule: { type: scheduleSchema, default: null },
     collectionDetails: { type: collectionDetailsSchema, default: null },
+    paymentDetails: { type: paymentDetailsSchema, default: null },
+    recyclingDetails: { type: recyclingDetailsSchema, default: null },
     rejectionReason: { type: String, default: null },
     statusHistory: { type: [historySchema], default: [] },
   },

@@ -2,11 +2,12 @@ import { Types } from 'mongoose';
 import { ERROR_CODES } from '../../constants/errorCodes';
 import { AppError } from '../../utils/AppError';
 import { NotificationService } from '../notification/notification.service';
-import { OPERATOR_COLLECTABLE, OPERATOR_SCHEDULABLE } from './request.constants';
+import { RecyclingCenter } from '../recycling-center/recycling-center.model';
+import { OPERATOR_COLLECTABLE, OPERATOR_RECYCLABLE, OPERATOR_SCHEDULABLE } from './request.constants';
 import { calculateFee, roundWeight } from './request.fee';
 import { Actor, RequestDoc, buildBaseFilter, paginateRequests, presentDetail, transitionRequest } from './request.helpers';
 import { CollectionRequest } from './request.model';
-import { CollectInput, OwnListQuery, ScheduleInput } from './request.validation';
+import { CollectInput, OwnListQuery, RecycleRequestInput, ScheduleInput } from './request.validation';
 
 /** Every query is scoped to the signed-in operator, so other operators' requests do not exist for them. */
 const list = (operatorId: string, query: OwnListQuery) => {
@@ -92,4 +93,69 @@ const collect = async (operator: Actor, id: string, input: CollectInput) => {
   return presentDetail(doc);
 };
 
-export const OperatorRequestService = { list, get, schedule, collect };
+/**
+ * Records how the collected waste was processed. Recycled and non-recycled weights
+ * must add up to the actual collected weight; the request reaches COMPLETED here.
+ */
+const recycle = async (operator: Actor, id: string, input: RecycleRequestInput) => {
+  const current = await CollectionRequest.findOne({ _id: id, operatorId: operator.id }).lean();
+  if (!current) throw new AppError(404, 'Collection request not found', ERROR_CODES.NOT_FOUND);
+  if (!OPERATOR_RECYCLABLE.includes(current.status)) {
+    throw new AppError(409, 'Recycling can only be recorded for a paid request', ERROR_CODES.INVALID_TRANSITION);
+  }
+
+  const totalActualKg = roundWeight(current.items.reduce((sum, item) => sum + (item.actualWeightKg ?? 0), 0));
+  const recycledWeightKg = roundWeight(input.recycledWeightKg);
+  if (recycledWeightKg > totalActualKg) {
+    throw new AppError(400, 'Recycled weight cannot exceed the collected weight', ERROR_CODES.VALIDATION_ERROR, [
+      { field: 'recycledWeightKg', message: `Enter a value between 0 and ${totalActualKg} kg` },
+    ]);
+  }
+
+  const center = await RecyclingCenter.findOne({ _id: input.centerId, isActive: true }).lean();
+  if (!center) {
+    throw new AppError(400, 'Selected recycling center is not available', ERROR_CODES.VALIDATION_ERROR, [
+      { field: 'centerId', message: 'Select an active recycling center' },
+    ]);
+  }
+
+  const nonRecycledWeightKg = roundWeight(totalActualKg - recycledWeightKg);
+
+  const doc = await transitionRequest({
+    filter: { _id: id, operatorId: operator.id },
+    from: OPERATOR_RECYCLABLE,
+    set: {
+      status: 'COMPLETED',
+      recyclingDetails: {
+        processedAt: new Date(),
+        recycledWeightKg,
+        nonRecycledWeightKg,
+        centerId: center._id,
+        centerName: center.name,
+        notes: input.notes ?? null,
+      },
+    },
+    entries: [
+      {
+        status: 'COMPLETED',
+        actor: operator,
+        note: `Processed at ${center.name}: ${recycledWeightKg} kg recycled, ${nonRecycledWeightKg} kg non-recycled`,
+      },
+    ],
+  });
+
+  const payload = {
+    type: 'RECYCLING_COMPLETED' as const,
+    title: 'Recycling completed',
+    message: `${doc.requestNumber} is complete: ${recycledWeightKg} kg recycled and ${nonRecycledWeightKg} kg non-recycled.`,
+    requestId: doc._id.toString(),
+  };
+  await Promise.all([
+    NotificationService.notifyUser(doc.customerId.toString(), payload),
+    NotificationService.notifyAdmins(payload),
+  ]);
+
+  return presentDetail(doc);
+};
+
+export const OperatorRequestService = { list, get, schedule, collect, recycle };

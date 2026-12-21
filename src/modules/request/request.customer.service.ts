@@ -5,7 +5,7 @@ import { AppError } from '../../utils/AppError';
 import { Area } from '../area/area.model';
 import { Category } from '../category/category.model';
 import { NotificationService } from '../notification/notification.service';
-import { CUSTOMER_CANCELLABLE } from './request.constants';
+import { CUSTOMER_CANCELLABLE, CUSTOMER_PAYABLE } from './request.constants';
 import { calculateFee, roundWeight } from './request.fee';
 import {
   RequestDoc,
@@ -130,4 +130,47 @@ const cancel = async (customer: AuthenticatedUser, id: string, input: CancelRequ
   return presentDetail(doc);
 };
 
-export const CustomerRequestService = { create, listMine, getMine, cancel };
+/**
+ * Records the customer's final-fee payment. The amount is always taken from the
+ * request's stored final fee, never from the browser.
+ */
+const pay = async (customer: AuthenticatedUser, id: string) => {
+  const current = await CollectionRequest.findOne({ _id: id, customerId: customer.id }).lean();
+  if (!current) throw new AppError(404, 'Collection request not found', ERROR_CODES.NOT_FOUND);
+  if (!CUSTOMER_PAYABLE.includes(current.status) || current.finalFee === null) {
+    throw new AppError(409, 'This request is not awaiting payment', ERROR_CODES.INVALID_TRANSITION);
+  }
+
+  const amount = current.finalFee;
+  const doc = await transitionRequest({
+    filter: { _id: id, customerId: customer.id },
+    from: CUSTOMER_PAYABLE,
+    set: {
+      status: 'PAID',
+      paymentStatus: 'PAID',
+      paymentDetails: { paidAt: new Date(), amount },
+    },
+    entries: [
+      {
+        status: 'PAID',
+        actor: { id: customer.id, role: customer.role },
+        note: `Final fee ৳${amount.toFixed(2)} paid`,
+      },
+    ],
+  });
+
+  const payload = {
+    type: 'PAYMENT_COMPLETED' as const,
+    title: 'Payment received',
+    message: `${doc.requestNumber} final fee ৳${amount.toFixed(2)} was paid.`,
+    requestId: doc._id.toString(),
+  };
+  await Promise.all([
+    NotificationService.notifyAdmins(payload),
+    doc.operatorId ? NotificationService.notifyUser(doc.operatorId.toString(), payload) : Promise.resolve(),
+  ]);
+
+  return presentDetail(doc);
+};
+
+export const CustomerRequestService = { create, listMine, getMine, cancel, pay };

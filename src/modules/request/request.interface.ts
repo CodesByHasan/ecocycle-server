@@ -20,6 +20,20 @@ export interface IStatusHistory {
   note: string | null;
 }
 
+export interface IPaymentDetails {
+  paidAt: Date;
+  amount: number;
+}
+
+export interface IRecyclingDetails {
+  processedAt: Date;
+  recycledWeightKg: number;
+  nonRecycledWeightKg: number;
+  centerId: Types.ObjectId | null;
+  centerName: string | null;
+  notes: string | null;
+}
+
 export interface ICollectionRequest {
   _id?: Types.ObjectId;
   requestNumber: string;
@@ -43,6 +57,8 @@ export interface ICollectionRequest {
   operatorId: Types.ObjectId | null;
   schedule: { date: string; timeSlot: TimeSlot } | null;
   collectionDetails: { collectedAt: Date; notes: string | null; proofImageUrl: string | null } | null;
+  paymentDetails: IPaymentDetails | null;
+  recyclingDetails: IRecyclingDetails | null;
   rejectionReason: string | null;
   statusHistory: IStatusHistory[];
   createdAt?: Date;
