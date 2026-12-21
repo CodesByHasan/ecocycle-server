@@ -7,6 +7,7 @@ import { CategoryRoutes } from '../modules/category/category.route';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route';
 import { HealthRoutes } from '../modules/health/health.route';
 import { OperatorRoutes } from '../modules/operator/operator.route';
+import { RequestRoutes } from '../modules/request/request.route';
 import { UploadRoutes } from '../modules/upload/upload.route';
 
 interface ModuleRoute {
@@ -23,6 +24,7 @@ const moduleRoutes: ModuleRoute[] = [
   { path: '/categories', route: CategoryRoutes },
   { path: '/areas', route: AreaRoutes },
   { path: '/uploads', route: UploadRoutes },
+  { path: '/requests', route: RequestRoutes },
   { path: '/admin/categories', route: AdminCategoryRoutes },
   { path: '/admin/areas', route: AdminAreaRoutes },
   { path: '/admin/operators', route: OperatorRoutes },
