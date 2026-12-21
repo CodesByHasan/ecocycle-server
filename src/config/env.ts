@@ -22,6 +22,9 @@ const envSchema = z.object({
   BETTER_AUTH_JWKS_URL: z.url(),
   AUTH_INTERNAL_URL: z.string().default(''),
   AUTH_INTERNAL_SECRET: z.string().default(''),
+  CLOUDINARY_CLOUD_NAME: z.string().default(''),
+  CLOUDINARY_API_KEY: z.string().default(''),
+  CLOUDINARY_API_SECRET: z.string().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
