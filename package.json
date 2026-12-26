@@ -8,7 +8,7 @@
     "dev": "nodemon --watch src --ext ts,json --exec tsx src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "node --import tsx --test src/modules/request/request.fee.test.ts src/modules/request/request.validation.test.ts",
+    "test": "node --import tsx --test src/modules/request/request.fee.test.ts src/modules/request/request.validation.test.ts src/modules/payment/payment.utils.test.ts src/modules/recycling/recycling.validation.test.ts",
     "type-check": "tsc --noEmit",
     "seed": "tsx src/scripts/seed.ts"
   },
