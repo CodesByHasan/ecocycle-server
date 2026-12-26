@@ -6,6 +6,7 @@ import { ERROR_CODES } from './constants/errorCodes';
 import globalErrorHandler from './middlewares/globalErrorHandler';
 import { notFoundHandler } from './middlewares/notFoundHandler';
 import { requestIdMiddleware } from './middlewares/requestId';
+import { stripeWebhookHandler } from './modules/payment/payment.webhook';
 import router from './routes';
 import { AppError } from './utils/AppError';
 import { sendResponse } from './utils/sendResponse';
@@ -30,6 +31,8 @@ if (env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use(requestIdMiddleware);
 app.use(helmet());
 app.use(cors(corsOptions));
+// Stripe signs the exact raw body, so this must be mounted before express.json().
+app.post('/api/v1/payments/stripe/webhook', express.raw({ type: 'application/json' }), stripeWebhookHandler);
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
