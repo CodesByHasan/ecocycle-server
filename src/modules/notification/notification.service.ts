@@ -1,6 +1,9 @@
+import { Types } from 'mongoose';
+import { ERROR_CODES } from '../../constants/errorCodes';
 import { USER_ROLES, USER_STATUSES } from '../../constants/roles';
+import { AppError } from '../../utils/AppError';
 import { User } from '../user/user.model';
-import { NotificationType } from './notification.interface';
+import { INotification, NotificationType } from './notification.interface';
 import { Notification } from './notification.model';
 
 export interface NotificationPayload {
@@ -32,4 +35,33 @@ const notifyAdmins = async (payload: NotificationPayload): Promise<void> => {
   }
 };
 
-export const NotificationService = { notifyUser, notifyAdmins };
+const toResponse = (item: INotification & { _id: Types.ObjectId }) => ({
+  _id: item._id.toString(),
+  type: item.type,
+  title: item.title,
+  message: item.message,
+  requestId: item.requestId ? item.requestId.toString() : null,
+  isRead: item.isRead,
+  createdAt: item.createdAt ?? null,
+});
+
+/** Latest 20 plus the unread total. Plain polling is enough: real-time is not required. */
+const listMine = async (userId: string) => {
+  const owner = new Types.ObjectId(userId);
+  const [items, unreadCount] = await Promise.all([
+    Notification.find({ userId: owner }).sort({ createdAt: -1 }).limit(20).lean(),
+    Notification.countDocuments({ userId: owner, isRead: false }),
+  ]);
+  return { items: items.map((item) => toResponse(item as INotification & { _id: Types.ObjectId })), unreadCount };
+};
+
+const markRead = async (userId: string, id: string): Promise<void> => {
+  const result = await Notification.updateOne({ _id: id, userId }, { $set: { isRead: true } });
+  if (result.matchedCount === 0) throw new AppError(404, 'Notification not found', ERROR_CODES.NOT_FOUND);
+};
+
+const markAllRead = async (userId: string): Promise<void> => {
+  await Notification.updateMany({ userId, isRead: false }, { $set: { isRead: true } });
+};
+
+export const NotificationService = { notifyUser, notifyAdmins, listMine, markRead, markAllRead };
