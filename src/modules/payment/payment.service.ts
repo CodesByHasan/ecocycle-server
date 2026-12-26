@@ -15,6 +15,9 @@ import { PaymentDoc, toPaymentView } from './payment.view';
 export type SettleResult = 'settled' | 'noop' | 'unknown' | 'mismatch';
 type Outcome = Exclude<PaymentAttemptStatus, 'PENDING'>;
 
+/** Stripe requires expires_at to be at least 30 minutes from creation; keep a small buffer for clock skew/latency. */
+const CHECKOUT_TTL_SECONDS = 30 * 60 + 60;
+
 let stripeClient: Stripe | null = null;
 
 export const getStripe = (): Stripe => {
@@ -117,22 +120,26 @@ export const settleSession = async (session: Stripe.Checkout.Session, outcome: O
     return 'mismatch';
   }
 
-  if (payment.status === 'PENDING') {
+  if (payment.status !== 'PAID') {
     try {
+      // A late verified success (even after a failed/expired local attempt) is honoured,
+      // while the unique PAID-per-request index still guarantees only one successful payment.
       const claimed = await Payment.findOneAndUpdate(
-        { _id: payment._id, status: 'PENDING' },
+        { _id: payment._id, status: { $ne: 'PAID' } },
         { $set: { status: 'PAID', paidAt: new Date(), paymentIntentId: intentIdOf(session), method: session.payment_method_types?.[0] ?? 'card' } }
       );
       if (!claimed && !(await Payment.exists({ _id: payment._id, status: 'PAID' }))) return 'noop';
     } catch (error) {
       if (isDuplicateKeyError(error)) {
         console.error(`A paid payment already exists for request ${payment.requestId}; duplicate ignored`);
+        // Repair a half-finished settlement whose PAID payment was saved but request update did not finish.
+        if (await Payment.exists({ requestId: payment.requestId, status: 'PAID' })) {
+          return markRequestPaid(payment.requestId);
+        }
         return 'noop';
       }
       throw error;
     }
-  } else if (payment.status !== 'PAID') {
-    return 'noop';
   }
 
   return markRequestPaid(payment.requestId);
@@ -165,12 +172,33 @@ const resumeOpenAttempt = async (requestId: Types.ObjectId): Promise<{ url: stri
   const open = await Payment.findOne({ requestId, status: 'PENDING', provider: 'STRIPE' }).sort({ createdAt: -1 }).lean();
   if (!open?.sessionId) return null;
 
-  const session = await gateway(() => getStripe().checkout.sessions.retrieve(open.sessionId as string));
+  let session = await gateway(() => getStripe().checkout.sessions.retrieve(open.sessionId as string));
 
-  if (session.status === 'open' && session.url) return { url: session.url, paid: false };
+  if (session.status === 'open') {
+    if (session.url) {
+      // Repair a request left UNPAID/FAILED after the checkout session was created.
+      await CollectionRequest.updateOne(
+        { _id: requestId, status: 'AWAITING_PAYMENT', paymentStatus: { $in: ['UNPAID', 'FAILED'] } },
+        { $set: { paymentStatus: 'PENDING' } }
+      );
+      return { url: session.url, paid: false };
+    }
+    session = await gateway(() => getStripe().checkout.sessions.expire(session.id));
+  }
+
   if (isSessionPaid(session)) {
-    await settleSession(session, 'PAID');
-    return { url: null, paid: true };
+    const result = await settleSession(session, 'PAID');
+    if (result === 'mismatch' || result === 'unknown') {
+      throw new AppError(502, 'The previous payment could not be verified. Please contact support.', ERROR_CODES.PAYMENT_GATEWAY_ERROR);
+    }
+    const paid = Boolean(await Payment.exists({ requestId, status: 'PAID' }));
+    if (paid) return { url: null, paid: true };
+    return null;
+  }
+
+  if (session.status === 'complete') {
+    // An asynchronous payment method is still being confirmed; never open a second payable session.
+    throw new AppError(409, 'Your previous payment is still being confirmed. Please check your payment history.', ERROR_CODES.INVALID_TRANSITION);
   }
 
   await settleSession(session, 'EXPIRED');
@@ -188,6 +216,13 @@ const initiateCheckout = async (customer: AuthenticatedUser, requestId: string):
   }
   if (request.status !== 'AWAITING_PAYMENT' || request.finalFee === null) {
     throw new AppError(409, 'This request is not ready for payment', ERROR_CODES.INVALID_TRANSITION);
+  }
+
+  // A PAID payment with the request still AWAITING_PAYMENT is a half-finished settlement: repair it,
+  // never create a second charge for the same request.
+  if (await Payment.exists({ requestId: request._id, status: 'PAID' })) {
+    await markRequestPaid(request._id);
+    return { url: null, paid: true };
   }
 
   if (request.finalFee === 0) {
@@ -219,7 +254,7 @@ const initiateCheckout = async (customer: AuthenticatedUser, requestId: string):
         customer_email: customer.email,
         success_url: `${env.WEB_URL}/dashboard/payments/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${env.WEB_URL}/dashboard/payments/cancelled?request_id=${id}`,
-        expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
+        expires_at: Math.floor(Date.now() / 1000) + CHECKOUT_TTL_SECONDS,
       },
       // Concurrent clicks for the same attempt receive the same session.
       { idempotencyKey: `checkout:${id}:${attemptNumber}:${amountMinor}` }
@@ -265,7 +300,10 @@ const getBySession = async (customerId: string, sessionId: string) => toPaymentV
 const verifySession = async (customerId: string, sessionId: string) => {
   const payment = await ownPaymentBySession(customerId, sessionId);
 
-  if (payment.status === 'PENDING') {
+  if (payment.status === 'PAID') {
+    // Repair a settlement that saved PAID on the payment but did not finish updating the request.
+    await markRequestPaid(payment.requestId);
+  } else if (payment.status === 'PENDING') {
     const session = await gateway(() => getStripe().checkout.sessions.retrieve(sessionId));
     if (isSessionPaid(session)) await settleSession(session, 'PAID');
     else if (session.status === 'expired') await settleSession(session, 'EXPIRED');
@@ -279,12 +317,24 @@ const abandonCheckout = async (customerId: string, requestId: string) => {
   const payment = (await Payment.findOne({ requestId, customerId, provider: 'STRIPE' }).sort({ createdAt: -1 }).lean()) as PaymentDoc | null;
   if (!payment?.sessionId) return null;
 
-  if (payment.status === 'PENDING') {
+  if (payment.status === 'PAID') {
+    await markRequestPaid(payment.requestId);
+  } else if (payment.status === 'PENDING') {
     let session = await gateway(() => getStripe().checkout.sessions.retrieve(payment.sessionId as string));
-    if (session.status === 'open') session = await gateway(() => getStripe().checkout.sessions.expire(session.id));
+
+    if (session.status === 'open') {
+      try {
+        session = await getStripe().checkout.sessions.expire(session.id);
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        // It may have completed between retrieve and expire; re-check Stripe's truth before failing.
+        session = await gateway(() => getStripe().checkout.sessions.retrieve(session.id));
+      }
+    }
 
     if (isSessionPaid(session)) await settleSession(session, 'PAID');
-    else await settleSession(session, 'CANCELLED');
+    else if (session.status !== 'complete') await settleSession(session, 'CANCELLED');
+    // A complete-but-unpaid async payment must stay PENDING so its webhook can settle later.
   }
 
   return toPaymentView((await Payment.findById(payment._id).lean()) as PaymentDoc);

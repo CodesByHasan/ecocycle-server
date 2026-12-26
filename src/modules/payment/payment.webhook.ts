@@ -10,7 +10,7 @@ import { getStripe, settleSession } from './payment.service';
  * deliveries are harmless; a thrown error returns 500 so Stripe retries.
  */
 export const stripeWebhookHandler = catchAsync(async (req: Request, res: Response): Promise<void> => {
-  if (!env.STRIPE_WEBHOOK_SECRET) {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) {
     res.status(503).json({ success: false, message: 'Webhook is not configured' });
     return;
   }

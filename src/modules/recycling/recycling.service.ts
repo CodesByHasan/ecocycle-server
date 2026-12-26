@@ -53,7 +53,11 @@ const list = async (operatorId: string, query: OwnListQuery) => {
     ...buildBaseFilter(query, ['requestNumber', 'customerName']),
     operatorId: new Types.ObjectId(operatorId),
   };
-  filter.status = query.status && RECYCLING_STATUSES.includes(query.status) ? query.status : { $in: RECYCLING_STATUSES };
+  filter.status = query.status
+    ? RECYCLING_STATUSES.includes(query.status)
+      ? query.status
+      : { $in: [] }
+    : { $in: RECYCLING_STATUSES };
 
   const result = await paginateRequests(filter, query);
   const ids = result.data.map((row) => new Types.ObjectId(row._id));
