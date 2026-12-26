@@ -16,7 +16,6 @@ import {
   cancelRequestSchema,
   createRequestSchema,
   ownListQuerySchema,
-  payRequestSchema,
 } from './request.validation';
 
 const router = Router();
@@ -58,16 +57,6 @@ router.patch(
     const { id } = req.validated?.params as { id: string };
     const data = await CustomerRequestService.cancel(req.user!, id, req.validated?.body as CancelRequestInput);
     sendResponse(res, { statusCode: 200, message: 'Collection request cancelled', data });
-  })
-);
-
-router.patch(
-  '/my/:id/pay',
-  validateRequest({ params: zodValidator(idParamSchema), body: zodValidator(payRequestSchema) }),
-  catchAsync(async (req, res) => {
-    const { id } = req.validated?.params as { id: string };
-    const data = await CustomerRequestService.pay(req.user!, id);
-    sendResponse(res, { statusCode: 200, message: 'Payment recorded successfully', data });
   })
 );
 

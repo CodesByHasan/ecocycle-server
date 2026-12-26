@@ -18,12 +18,10 @@ export const TIME_SLOTS = ['08:00-12:00', '12:00-16:00', '16:00-20:00'] as const
 export type TimeSlot = (typeof TIME_SLOTS)[number];
 
 export const CUSTOMER_CANCELLABLE: readonly RequestStatus[] = ['REQUESTED', 'APPROVED', 'SCHEDULED'];
-export const CUSTOMER_PAYABLE: readonly RequestStatus[] = ['AWAITING_PAYMENT'];
 export const ADMIN_REJECTABLE: readonly RequestStatus[] = ['REQUESTED', 'APPROVED', 'SCHEDULED'];
 export const ADMIN_REASSIGNABLE: readonly RequestStatus[] = ['APPROVED', 'SCHEDULED'];
 export const OPERATOR_SCHEDULABLE: readonly RequestStatus[] = ['APPROVED', 'SCHEDULED'];
 export const OPERATOR_COLLECTABLE: readonly RequestStatus[] = ['SCHEDULED'];
-export const OPERATOR_RECYCLABLE: readonly RequestStatus[] = ['PAID'];
 
 export const REQUEST_SORTS = [
   'createdAt',

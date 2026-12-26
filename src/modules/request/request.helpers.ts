@@ -149,19 +149,6 @@ export const presentDetail = async (doc: RequestDoc) => {
       instructions: doc.pickup.instructions,
     },
     collectionDetails: doc.collectionDetails ?? null,
-    paymentDetails: doc.paymentDetails
-      ? { paidAt: doc.paymentDetails.paidAt, amount: doc.paymentDetails.amount }
-      : null,
-    recyclingDetails: doc.recyclingDetails
-      ? {
-          processedAt: doc.recyclingDetails.processedAt,
-          recycledWeightKg: doc.recyclingDetails.recycledWeightKg,
-          nonRecycledWeightKg: doc.recyclingDetails.nonRecycledWeightKg,
-          centerId: doc.recyclingDetails.centerId ? doc.recyclingDetails.centerId.toString() : null,
-          centerName: doc.recyclingDetails.centerName,
-          notes: doc.recyclingDetails.notes,
-        }
-      : null,
     rejectionReason: doc.rejectionReason,
     statusHistory: doc.statusHistory.map((entry) => ({
       status: entry.status,

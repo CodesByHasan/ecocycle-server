@@ -64,7 +64,6 @@ export const adminListQuerySchema = z
   .strict();
 
 export const cancelRequestSchema = z.object({ reason: z.string().trim().max(300).optional() }).strict();
-export const payRequestSchema = z.object({}).strict();
 
 export const assignOperatorSchema = z.object({ operatorId: objectIdSchema }).strict();
 
@@ -104,21 +103,11 @@ export const collectSchema = z
     });
   });
 
-export const recycleRequestSchema = z
-  .object({
-    recycledWeightKg: z.number().min(0, 'Recycled weight cannot be negative').max(100000, 'Recycled weight is too large'),
-    centerId: objectIdSchema,
-    notes: z.string().trim().max(500).optional(),
-  })
-  .strict();
-
 export type CreateRequestInput = z.infer<typeof createRequestSchema>;
 export type OwnListQuery = z.infer<typeof ownListQuerySchema>;
 export type AdminListQuery = z.infer<typeof adminListQuerySchema>;
 export type CancelRequestInput = z.infer<typeof cancelRequestSchema>;
-export type PayRequestInput = z.infer<typeof payRequestSchema>;
 export type AssignOperatorInput = z.infer<typeof assignOperatorSchema>;
 export type RejectRequestInput = z.infer<typeof rejectRequestSchema>;
 export type ScheduleInput = z.infer<typeof scheduleSchema>;
 export type CollectInput = z.infer<typeof collectSchema>;
-export type RecycleRequestInput = z.infer<typeof recycleRequestSchema>;

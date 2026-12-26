@@ -9,16 +9,7 @@ import { sendPaginated } from '../../utils/pagination';
 import { sendResponse } from '../../utils/sendResponse';
 import { idParamSchema } from '../../utils/validators';
 import { OperatorRequestService } from './request.operator.service';
-import {
-  CollectInput,
-  OwnListQuery,
-  RecycleRequestInput,
-  ScheduleInput,
-  collectSchema,
-  ownListQuerySchema,
-  recycleRequestSchema,
-  scheduleSchema,
-} from './request.validation';
+import { CollectInput, OwnListQuery, ScheduleInput, collectSchema, ownListQuerySchema, scheduleSchema } from './request.validation';
 
 const router = Router();
 
@@ -60,20 +51,6 @@ router.patch(
     const { id } = req.validated?.params as { id: string };
     const data = await OperatorRequestService.collect({ id: req.user!.id, role: req.user!.role }, id, req.validated?.body as CollectInput);
     sendResponse(res, { statusCode: 200, message: 'Collection recorded and final fee calculated', data });
-  })
-);
-
-router.patch(
-  '/:id/recycle',
-  validateRequest({ params: zodValidator(idParamSchema), body: zodValidator(recycleRequestSchema) }),
-  catchAsync(async (req, res) => {
-    const { id } = req.validated?.params as { id: string };
-    const data = await OperatorRequestService.recycle(
-      { id: req.user!.id, role: req.user!.role },
-      id,
-      req.validated?.body as RecycleRequestInput
-    );
-    sendResponse(res, { statusCode: 200, message: 'Recycling processed and request completed', data });
   })
 );
 
