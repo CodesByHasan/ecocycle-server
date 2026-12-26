@@ -22,6 +22,7 @@ export const ADMIN_REJECTABLE: readonly RequestStatus[] = ['REQUESTED', 'APPROVE
 export const ADMIN_REASSIGNABLE: readonly RequestStatus[] = ['APPROVED', 'SCHEDULED'];
 export const OPERATOR_SCHEDULABLE: readonly RequestStatus[] = ['APPROVED', 'SCHEDULED'];
 export const OPERATOR_COLLECTABLE: readonly RequestStatus[] = ['SCHEDULED'];
+export const COLLECTED_STATUSES: readonly RequestStatus[] = ['AWAITING_PAYMENT', 'PAID', 'COMPLETED'];
 
 export const REQUEST_SORTS = [
   'createdAt',
