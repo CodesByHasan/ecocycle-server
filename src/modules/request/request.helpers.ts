@@ -6,6 +6,7 @@ import { AppError } from '../../utils/AppError';
 import { todayInDhaka } from '../../utils/date';
 import { MongoFilter, buildPagination, parseSort, searchRegex, skipFor } from '../../utils/pagination';
 import { User } from '../user/user.model';
+import { RecyclingRecord } from '../recycling/recycling.model';
 import { RequestStatus } from './request.constants';
 import { roundWeight } from './request.fee';
 import { ICollectionRequest, IStatusHistory } from './request.interface';
@@ -117,7 +118,10 @@ export const toListItem = (doc: RequestDoc, users: Map<string, UserLite>) => ({
 });
 
 export const presentDetail = async (doc: RequestDoc) => {
-  const users = await loadUsersMap([doc.customerId, ...(doc.operatorId ? [doc.operatorId] : [])]);
+  const [users, records] = await Promise.all([
+    loadUsersMap([doc.customerId, ...(doc.operatorId ? [doc.operatorId] : [])]),
+    RecyclingRecord.find({ requestId: doc._id }).sort({ categoryName: 1 }).lean(),
+  ]);
   const customer = users.get(doc.customerId.toString());
   const operator = doc.operatorId ? users.get(doc.operatorId.toString()) : null;
 
@@ -155,6 +159,17 @@ export const presentDetail = async (doc: RequestDoc) => {
       at: entry.at,
       byRole: entry.byRole,
       note: entry.note,
+    })),
+    recycling: records.map((record) => ({
+      categoryId: record.categoryId.toString(),
+      categoryName: record.categoryName,
+      actualWeightKg: record.actualWeightKg,
+      recyclableKg: record.recyclableKg,
+      nonRecyclableKg: record.nonRecyclableKg,
+      centerName: record.centerName,
+      notes: record.notes,
+      status: record.status,
+      processedAt: record.processedAt,
     })),
     updatedAt: doc.updatedAt ?? null,
   };
