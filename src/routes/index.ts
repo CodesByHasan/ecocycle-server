@@ -8,6 +8,7 @@ import { DashboardRoutes } from '../modules/dashboard/dashboard.route';
 import { HealthRoutes } from '../modules/health/health.route';
 import { OperatorRoutes } from '../modules/operator/operator.route';
 import { PaymentRoutes } from '../modules/payment/payment.route';
+import { RecyclingRoutes } from '../modules/recycling/recycling.route';
 import { OperatorRequestRoutes } from '../modules/request/request.operator.route';
 import { RequestRoutes } from '../modules/request/request.route';
 import { AdminRequestRoutes } from '../modules/request/request.admin.route';
@@ -34,6 +35,7 @@ const moduleRoutes: ModuleRoute[] = [
   { path: '/admin/requests', route: AdminRequestRoutes },
   { path: '/operator/requests', route: OperatorRequestRoutes },
   { path: '/payments', route: PaymentRoutes },
+  { path: '/operator/recycling', route: RecyclingRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
