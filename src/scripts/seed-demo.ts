@@ -16,7 +16,7 @@ import { Area } from '../modules/area/area.model';
 import { User } from '../modules/user/user.model';
 
 const CUSTOMER_EMAIL = 'customer.demo@ecocycle.example';
-const OPERATOR_EMAIL = 'operator.demo@ecocycle.example';
+const OPERATOR_EMAIL = 'operator.demo@ecocycle.com';
 const DAY = 86_400_000;
 const PATH = ['REQUESTED', 'APPROVED', 'SCHEDULED', 'COLLECTED', 'AWAITING_PAYMENT', 'PAID', 'COMPLETED'] as const;
 
