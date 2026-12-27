@@ -3,6 +3,7 @@ import { ERROR_CODES } from '../../constants/errorCodes';
 import { AppError } from '../../utils/AppError';
 import { Area } from '../area/area.model';
 import { Category } from '../category/category.model';
+import { buildFallbackReply } from './chat.fallback';
 import { toGeminiContents } from './chat.history';
 import { findMatchingFaqs } from './chat.faq';
 import { buildSystemInstruction } from './chat.prompt';
@@ -29,6 +30,11 @@ const reply = async (input: ChatInput): Promise<string> => {
     Category.find({ isActive: true }).sort({ name: 1 }).select('name description pricePerKg acceptedExamples').lean(),
     Area.find({ isActive: true }).sort({ city: 1, name: 1 }).select('name city').lean(),
   ]);
+
+  // Keep the assistant usable locally before a Gemini key is added.
+  if (!env.GEMINI_API_KEY) {
+    return buildFallbackReply(input, { categories, areas });
+  }
 
   const systemInstruction = buildSystemInstruction({
     categories,

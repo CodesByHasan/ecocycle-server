@@ -62,7 +62,49 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     question: 'What happens after collection?',
     answer:
       'After payment the operator sorts the waste per category and records how much was recyclable and non-recyclable and which recycling center received it. You can see this recycling summary on your request details page.',
-    keywords: ['recycle', 'recycling', 'sorted', 'sorting', 'after collection', 'recyclable', 'center'],
+    keywords: ['recycle', 'recycling', 'recycled', 'sorted', 'sorting', 'after collection', 'recyclable', 'center'],
+  },
+  {
+    id: 'plastic-recycling',
+    question: 'How is plastic recycled?',
+    answer:
+      'Plastic is sorted by type, cleaned, shredded into flakes, melted into pellets and made into new products such as bottles, packaging and fibres. Rinse containers and remove lids or food residue so the plastic stays recyclable.',
+    keywords: ['plastic', 'pet bottle', 'pet bottles', 'polythene'],
+  },
+  {
+    id: 'paper-recycling',
+    question: 'How is paper recycled?',
+    answer:
+      'Paper and cardboard are sorted, cleaned and pulped with water, then dried into new sheets and packaging. Keep paper dry and clean, and flatten cardboard boxes to save space.',
+    keywords: ['paper', 'cardboard', 'newspaper', 'magazine', 'magazines', 'carton'],
+  },
+  {
+    id: 'glass-recycling',
+    question: 'How is glass recycled?',
+    answer:
+      'Glass is sorted by colour, cleaned, crushed into cullet, melted and moulded into new bottles and jars. Rinse containers carefully and do not mix in mirrors, bulbs or ceramics.',
+    keywords: ['glass', 'jar', 'jars', 'cullet'],
+  },
+  {
+    id: 'metal-recycling',
+    question: 'How is metal recycled?',
+    answer:
+      'Metal is separated by type, cleaned, shredded, melted and rolled or cast into new metal products. Aluminium cans, steel tins and clean scrap are valuable recyclables.',
+    keywords: ['metal', 'aluminium', 'aluminum', 'steel', 'tin', 'scrap metal', 'can', 'cans'],
+  },
+  {
+    id: 'ewaste-recycling',
+    question: 'How should electronics be recycled?',
+    answer:
+      'Electronics contain recoverable metals and plastics as well as hazardous components, so they need separate handling. Keep phones, chargers, cables and small appliances out of general waste and hand them over as electronics.',
+    keywords: ['electronic', 'electronics', 'e-waste', 'ewaste', 'battery', 'batteries', 'phone', 'laptop', 'charger', 'cable', 'appliance'],
+  },
+  {
+    id: 'reduce-tips',
+    question: 'How can I reduce waste?',
+    answer:
+      'Reduce first, then reuse, then recycle: refuse unnecessary single-use items, refill and repair where possible, separate clean recyclables, and keep food waste out of recyclable streams.',
+    keywords: ['reduce', 'reuse', 'tips', 'less waste', 'avoid waste', 'waste reduction', 'sustainable'],
   },
   {
     id: 'photos',
