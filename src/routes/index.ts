@@ -4,6 +4,7 @@ import { AreaRoutes } from '../modules/area/area.route';
 import { AuthRoutes } from '../modules/auth/auth.route';
 import { AdminCategoryRoutes } from '../modules/category/category.admin.route';
 import { CategoryRoutes } from '../modules/category/category.route';
+import { ChatRoutes } from '../modules/chat/chat.route';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route';
 import { HealthRoutes } from '../modules/health/health.route';
 import { NotificationRoutes } from '../modules/notification/notification.route';
@@ -38,6 +39,7 @@ const moduleRoutes: ModuleRoute[] = [
   { path: '/payments', route: PaymentRoutes },
   { path: '/operator/recycling', route: RecyclingRoutes },
   { path: '/notifications', route: NotificationRoutes },
+  { path: '/chat', route: ChatRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));
