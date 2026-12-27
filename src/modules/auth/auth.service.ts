@@ -1,6 +1,7 @@
 import { ERROR_CODES } from '../../constants/errorCodes';
 import { AppError } from '../../utils/AppError';
 import { User } from '../user/user.model';
+import { UpdateMeInput } from './auth.validation';
 
 export interface AuthMeResponse {
   _id: string;
@@ -27,4 +28,10 @@ const getMe = async (userId: string): Promise<AuthMeResponse> => {
   };
 };
 
-export const AuthService = { getMe };
+const updateMe = async (userId: string, input: UpdateMeInput): Promise<AuthMeResponse> => {
+  const updated = await User.findByIdAndUpdate(userId, { $set: input }, { new: true, runValidators: true }).lean();
+  if (!updated) throw new AppError(404, 'User not found', ERROR_CODES.NOT_FOUND);
+  return getMe(userId);
+};
+
+export const AuthService = { getMe, updateMe };
