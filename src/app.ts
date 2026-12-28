@@ -1,6 +1,8 @@
 import cors, { CorsOptions } from 'cors';
-import express, { Application, Request, Response } from 'express';
+import express, { Application, NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
+import { connectDB } from './config/db';
 import env from './config/env';
 import { ERROR_CODES } from './constants/errorCodes';
 import globalErrorHandler from './middlewares/globalErrorHandler';
@@ -28,9 +30,28 @@ const corsOptions: CorsOptions = {
 
 if (env.TRUST_PROXY) app.set('trust proxy', 1);
 
+let pendingDatabaseConnection: Promise<void> | null = null;
+
+const connectDatabase = async (_req: Request, _res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (mongoose.connection.readyState === 0) {
+      pendingDatabaseConnection ??= connectDB().finally(() => {
+        pendingDatabaseConnection = null;
+      });
+      await pendingDatabaseConnection;
+    } else if (mongoose.connection.readyState === 2) {
+      await mongoose.connection.asPromise();
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
+
 app.use(requestIdMiddleware);
 app.use(helmet());
 app.use(cors(corsOptions));
+app.use(connectDatabase);
 // Stripe signs the exact raw body, so this must be mounted before express.json().
 app.post('/api/v1/payments/stripe/webhook', express.raw({ type: 'application/json' }), stripeWebhookHandler);
 app.use(express.json({ limit: '100kb' }));

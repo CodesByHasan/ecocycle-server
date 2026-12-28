@@ -38,6 +38,7 @@ const summarize = (rows: StatusRow[]) => {
   return {
     total: count(...REQUEST_STATUSES),
     pending: count('REQUESTED', 'APPROVED'),
+    pendingApproval: count('REQUESTED'),
     newAssigned: count('APPROVED'),
     scheduled: count('SCHEDULED'),
     collected: count(...COLLECTED_STATUSES),
@@ -162,7 +163,7 @@ const getAdminDashboard = async () => {
       totalCustomers: customers,
       totalOperators: operators,
       totalRequests: s.total,
-      pending: s.pending,
+      pending: s.pendingApproval,
       scheduled: s.scheduled,
       completed: s.completed,
       totalWasteKg: s.collectedKg,

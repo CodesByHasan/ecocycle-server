@@ -5,12 +5,12 @@ import { objectIdSchema } from '../../utils/validators';
 const areaShape = {
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
   city: z.string().trim().min(2, 'City or district is required').max(80),
-  description: z.string().trim().max(300),
+  description: z.string().trim().min(1, 'Description is required').max(300),
   isActive: z.boolean(),
 };
 
 export const createAreaSchema = z
-  .object({ ...areaShape, description: areaShape.description.default(''), isActive: areaShape.isActive.default(true) })
+  .object({ ...areaShape, isActive: areaShape.isActive.default(true) })
   .strict();
 
 export const updateAreaSchema = z
