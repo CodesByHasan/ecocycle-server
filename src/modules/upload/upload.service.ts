@@ -30,6 +30,10 @@ export const uploadImage = (buffer: Buffer, folder: string): Promise<{ url: stri
       { folder: `ecocycle/${folder}`, resource_type: 'image' },
       (error, result) => {
         if (error || !result) {
+          console.error('Cloudinary upload failed', {
+            message: error?.message ?? 'Cloudinary returned no result',
+            http_code: error?.http_code ?? 'unknown',
+          });
           reject(new AppError(503, 'Image upload failed. Please try again.', ERROR_CODES.SERVICE_UNAVAILABLE));
           return;
         }
