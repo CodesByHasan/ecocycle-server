@@ -9,7 +9,7 @@ import { RecyclingService } from '../recycling/recycling.service';
 import { RequestDoc, historyEntry } from '../request/request.helpers';
 import { CollectionRequest } from '../request/request.model';
 import { IPayment, Payment, PaymentAttemptStatus } from './payment.model';
-import { isDuplicateKeyError, sessionMatchesPayment, toMinor } from './payment.utils';
+import { MIN_CHECKOUT_AMOUNT_BDT, checkoutAmountBdt, isDuplicateKeyError, sessionMatchesPayment, toMinor } from './payment.utils';
 import { PaymentDoc, toPaymentView } from './payment.view';
 
 export type SettleResult = 'settled' | 'noop' | 'unknown' | 'mismatch';
@@ -40,6 +40,14 @@ const gateway = async <T>(call: () => Promise<T>): Promise<T> => {
     return await call();
   } catch (error) {
     if (error instanceof AppError) throw error;
+    // A below-minimum fee is a permanent, explainable failure — not a retryable outage.
+    if ((error as { code?: string })?.code === 'amount_too_small') {
+      throw new AppError(
+        400,
+        `This fee is below the ৳${MIN_CHECKOUT_AMOUNT_BDT} minimum for online payment. Please contact EcoCycle support to settle it.`,
+        ERROR_CODES.VALIDATION_ERROR
+      );
+    }
     console.error('Stripe call failed:', error instanceof Error ? error.message : error);
     throw new AppError(502, 'The payment provider is unavailable. Please try again.', ERROR_CODES.PAYMENT_GATEWAY_ERROR);
   }
@@ -230,11 +238,15 @@ const initiateCheckout = async (customer: AuthenticatedUser, requestId: string):
     return { url: null, paid: true };
   }
 
+  // Stripe rejects checkouts below its minimum, so a small final fee is charged
+  // at the minimum online payment instead of failing as amount_too_small.
+  const amount = checkoutAmountBdt(request.finalFee);
+
   const resumed = await resumeOpenAttempt(request._id);
   if (resumed) return resumed;
 
   const id = request._id.toString();
-  const amountMinor = toMinor(request.finalFee);
+  const amountMinor = toMinor(amount);
   const attemptNumber = (await Payment.countDocuments({ requestId: request._id })) + 1;
   const metadata = { requestId: id, customerId: customer.id, requestNumber: request.requestNumber };
 
@@ -272,7 +284,7 @@ const initiateCheckout = async (customer: AuthenticatedUser, requestId: string):
       customerId: request.customerId,
       provider: 'STRIPE',
       sessionId: session.id,
-      amount: request.finalFee,
+      amount,
       status: 'PENDING',
       attemptNumber,
     });

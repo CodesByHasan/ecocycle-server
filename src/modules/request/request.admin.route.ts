@@ -12,9 +12,11 @@ import { AdminRequestService } from './request.admin.service';
 import {
   AdminListQuery,
   AssignOperatorInput,
+  CancelRequestInput,
   RejectRequestInput,
   adminListQuerySchema,
   assignOperatorSchema,
+  cancelRequestSchema,
   rejectRequestSchema,
 } from './request.validation';
 
@@ -72,6 +74,16 @@ router.patch(
     const { operatorId } = req.validated?.body as AssignOperatorInput;
     const data = await AdminRequestService.reassign(id, operatorId, actorOf(req.user!));
     sendResponse(res, { statusCode: 200, message: 'Operator reassigned', data });
+  })
+);
+
+router.patch(
+  '/:id/cancel',
+  validateRequest({ params: zodValidator(idParamSchema), body: zodValidator(cancelRequestSchema) }),
+  catchAsync(async (req, res) => {
+    const { id } = req.validated?.params as { id: string };
+    const data = await AdminRequestService.cancel(id, req.validated?.body as CancelRequestInput, actorOf(req.user!));
+    sendResponse(res, { statusCode: 200, message: 'Request cancelled', data });
   })
 );
 

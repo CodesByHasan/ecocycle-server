@@ -1,5 +1,11 @@
 export const toMinor = (amount: number): number => Math.round(amount * 100);
 
+// Stripe rejects checkouts worth less than US$0.50, which a small collection fee can be.
+export const MIN_CHECKOUT_AMOUNT_BDT = 70;
+
+/** Amount actually charged online: the final fee, with the Stripe minimum as a floor. */
+export const checkoutAmountBdt = (finalFeeBdt: number): number => Math.max(finalFeeBdt, MIN_CHECKOUT_AMOUNT_BDT);
+
 export interface SessionFacts {
   amountTotal: number | null;
   currency: string | null;

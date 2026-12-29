@@ -54,4 +54,14 @@ router.patch(
   })
 );
 
+router.patch(
+  '/:id/confirm-fee',
+  validateRequest({ params: zodValidator(idParamSchema) }),
+  catchAsync(async (req, res) => {
+    const { id } = req.validated?.params as { id: string };
+    const data = await OperatorRequestService.confirmFinalFee({ id: req.user!.id, role: req.user!.role }, id);
+    sendResponse(res, { statusCode: 200, message: 'Final fee confirmed successfully', data });
+  })
+);
+
 export const OperatorRequestRoutes = router;

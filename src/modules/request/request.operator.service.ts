@@ -71,15 +71,12 @@ const collect = async (operator: Actor, id: string, input: CollectInput) => {
     filter: { _id: id, operatorId: operator.id },
     from: OPERATOR_COLLECTABLE,
     set: {
-      status: 'AWAITING_PAYMENT',
+      status: 'COLLECTED',
       items,
       finalFee,
       collectionDetails: { collectedAt: new Date(), notes: input.notes ?? null, proofImageUrl: input.proofImageUrl ?? null },
     },
-    entries: [
-      { status: 'COLLECTED', actor: operator, note: 'Waste collected and weighed' },
-      { status: 'AWAITING_PAYMENT', actor: operator, note: `Final fee ৳${finalFee.toFixed(2)} is ready for payment` },
-    ],
+    entries: [{ status: 'COLLECTED', actor: operator, note: `Waste collected and weighed. Final fee ৳${finalFee.toFixed(2)}` }],
   });
 
   await NotificationService.notifyUser(doc.customerId.toString(), {
@@ -92,4 +89,23 @@ const collect = async (operator: Actor, id: string, input: CollectInput) => {
   return presentDetail(doc);
 };
 
-export const OperatorRequestService = { list, get, schedule, collect };
+/** Operator confirms the calculated final amount: COLLECTED -> AWAITING_PAYMENT. */
+const confirmFinalFee = async (operator: Actor, id: string) => {
+  const doc = await transitionRequest({
+    filter: { _id: id, operatorId: operator.id },
+    from: ['COLLECTED'],
+    set: { status: 'AWAITING_PAYMENT' },
+    entries: [{ status: 'AWAITING_PAYMENT', actor: operator, note: 'Final fee confirmed and ready for payment' }],
+  });
+
+  await NotificationService.notifyUser(doc.customerId.toString(), {
+    type: 'PAYMENT_READY',
+    title: 'Payment ready',
+    message: `${doc.requestNumber} is ready for payment. The final fee is ৳${(doc.finalFee ?? 0).toFixed(2)}.`,
+    requestId: doc._id.toString(),
+  });
+
+  return presentDetail(doc);
+};
+
+export const OperatorRequestService = { list, get, schedule, collect, confirmFinalFee };

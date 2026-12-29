@@ -4,10 +4,10 @@ import { USER_ROLES, USER_STATUSES } from '../../constants/roles';
 import { AppError } from '../../utils/AppError';
 import { NotificationService } from '../notification/notification.service';
 import { User } from '../user/user.model';
-import { ADMIN_REASSIGNABLE, ADMIN_REJECTABLE } from './request.constants';
+import { ADMIN_CANCELLABLE, ADMIN_REASSIGNABLE, ADMIN_REJECTABLE } from './request.constants';
 import { Actor, RequestDoc, buildBaseFilter, paginateRequests, presentDetail, transitionRequest } from './request.helpers';
 import { CollectionRequest } from './request.model';
-import { AdminListQuery, RejectRequestInput } from './request.validation';
+import { AdminListQuery, CancelRequestInput, RejectRequestInput } from './request.validation';
 
 const list = (query: AdminListQuery) => {
   const filter = buildBaseFilter(query, ['requestNumber', 'customerName']);
@@ -123,4 +123,33 @@ const reassign = async (id: string, operatorId: string, actor: Actor) => {
   return presentDetail(doc);
 };
 
-export const AdminRequestService = { list, get, approve, reject, reassign };
+/** Admin cancels a request before collection starts (distinct from rejecting a new request). */
+const cancel = async (id: string, input: CancelRequestInput, actor: Actor) => {
+  const doc = await transitionRequest({
+    filter: { _id: id },
+    from: ADMIN_CANCELLABLE,
+    set: { status: 'CANCELLED' },
+    entries: [{ status: 'CANCELLED', actor, note: input.reason ?? 'Cancelled by admin' }],
+  });
+
+  await Promise.all([
+    NotificationService.notifyUser(doc.customerId.toString(), {
+      type: 'REQUEST_CANCELLED',
+      title: 'Request cancelled',
+      message: input.reason ? `${doc.requestNumber} was cancelled: ${input.reason}` : `${doc.requestNumber} was cancelled by EcoCycle.`,
+      requestId: doc._id.toString(),
+    }),
+    doc.operatorId
+      ? NotificationService.notifyUser(doc.operatorId.toString(), {
+          type: 'REQUEST_CANCELLED',
+          title: 'Request cancelled',
+          message: `${doc.requestNumber} was cancelled by EcoCycle.`,
+          requestId: doc._id.toString(),
+        })
+      : Promise.resolve(),
+  ]);
+
+  return presentDetail(doc);
+};
+
+export const AdminRequestService = { list, get, approve, reject, reassign, cancel };
