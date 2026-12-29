@@ -3,6 +3,7 @@ import { ERROR_CODES } from '../../constants/errorCodes';
 import { AppError } from '../../utils/AppError';
 import { MongoFilter, buildPagination, exactRegex, parseSort, searchRegex, skipFor } from '../../utils/pagination';
 import { CollectionRequest } from '../request/request.model';
+import { categoryImageUrl } from './category.defaults';
 import { ICategory } from './category.interface';
 import { Category } from './category.model';
 import {
@@ -18,7 +19,7 @@ const toResponse = (category: CategoryDoc) => ({
   _id: category._id.toString(),
   name: category.name,
   description: category.description,
-  imageUrl: category.imageUrl,
+  imageUrl: categoryImageUrl(category.name, category.imageUrl),
   acceptedExamples: category.acceptedExamples,
   pricePerKg: category.pricePerKg,
   isActive: category.isActive,

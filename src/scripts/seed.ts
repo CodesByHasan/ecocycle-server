@@ -3,14 +3,14 @@ import { Area } from '../modules/area/area.model';
 import { Category } from '../modules/category/category.model';
 import { RecyclingCenter } from '../modules/recycling-center/recycling-center.model';
 
-const placeholder = (label: string, hex: string) => `https://placehold.co/600x400/${hex}/ffffff?text=${label}`;
+import { DEFAULT_CATEGORY_IMAGES } from '../modules/category/category.defaults';
 
 const categories = [
-  { name: 'Plastic', description: 'Clean plastic bottles, containers and packaging suitable for recycling.', imageUrl: placeholder('Plastic', '15803d'), acceptedExamples: ['PET bottles', 'Food containers', 'Shampoo bottles'], pricePerKg: 15 },
-  { name: 'Paper', description: 'Newspapers, cardboard, office paper and magazines kept dry and clean.', imageUrl: placeholder('Paper', '0f766e'), acceptedExamples: ['Newspapers', 'Cardboard boxes', 'Office paper'], pricePerKg: 10 },
-  { name: 'Glass', description: 'Glass bottles and jars. Please remove lids and rinse before pickup.', imageUrl: placeholder('Glass', '0369a1'), acceptedExamples: ['Bottles', 'Jars', 'Beverage glass'], pricePerKg: 6 },
-  { name: 'Metal', description: 'Aluminium cans, steel containers and scrap metal items.', imageUrl: placeholder('Metal', '475569'), acceptedExamples: ['Aluminium cans', 'Steel tins', 'Scrap metal'], pricePerKg: 30 },
-  { name: 'Electronics', description: 'Small electronic waste such as chargers, cables and old phones.', imageUrl: placeholder('E-Waste', '7c3aed'), acceptedExamples: ['Chargers', 'Cables', 'Old phones'], pricePerKg: 45 },
+  { name: 'Plastic', description: 'Clean plastic bottles, containers and packaging suitable for recycling.', imageUrl: DEFAULT_CATEGORY_IMAGES.plastic, acceptedExamples: ['PET bottles', 'Food containers', 'Shampoo bottles'], pricePerKg: 15 },
+  { name: 'Paper', description: 'Newspapers, cardboard, office paper and magazines kept dry and clean.', imageUrl: DEFAULT_CATEGORY_IMAGES.paper, acceptedExamples: ['Newspapers', 'Cardboard boxes', 'Office paper'], pricePerKg: 10 },
+  { name: 'Glass', description: 'Glass bottles and jars. Please remove lids and rinse before pickup.', imageUrl: DEFAULT_CATEGORY_IMAGES.glass, acceptedExamples: ['Bottles', 'Jars', 'Beverage glass'], pricePerKg: 6 },
+  { name: 'Metal', description: 'Aluminium cans, steel containers and scrap metal items.', imageUrl: DEFAULT_CATEGORY_IMAGES.metal, acceptedExamples: ['Aluminium cans', 'Steel tins', 'Scrap metal'], pricePerKg: 30 },
+  { name: 'Electronics', description: 'Small electronic waste such as chargers, cables and old phones.', imageUrl: DEFAULT_CATEGORY_IMAGES.electronics, acceptedExamples: ['Chargers', 'Cables', 'Old phones'], pricePerKg: 45 },
 ];
 
 const areas = [
@@ -34,6 +34,10 @@ const run = async (): Promise<void> => {
   try {
     await Promise.all([
       ...categories.map((item) => Category.updateOne({ name: item.name }, { $setOnInsert: { ...item, isActive: true } }, { upsert: true })),
+      // Repair rows seeded earlier with placeholder images; admin-uploaded images are left untouched.
+      ...categories.map((item) =>
+        Category.updateOne({ name: item.name, imageUrl: /placehold\.co/ }, { $set: { imageUrl: item.imageUrl } })
+      ),
       ...areas.map((item) => Area.updateOne({ name: item.name, city: item.city }, { $setOnInsert: { ...item, isActive: true } }, { upsert: true })),
       ...centers.map((item) => RecyclingCenter.updateOne({ name: item.name }, { $setOnInsert: { ...item, isActive: true } }, { upsert: true })),
     ]);

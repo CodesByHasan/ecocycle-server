@@ -11,9 +11,9 @@ export const idParamSchema = z.object({ id: objectIdSchema }).strict();
 
 export const dateOnlySchema = z.string().trim().refine(isValidDateOnly, 'Use the YYYY-MM-DD date format');
 
-const ALLOWED_IMAGE_HOSTS = new Set(['res.cloudinary.com', 'placehold.co']);
+const ALLOWED_IMAGE_HOSTS = new Set(['res.cloudinary.com', 'images.pexels.com']);
 
-/** Only HTTPS images from our upload provider (or the seed placeholders) are accepted. */
+/** Only HTTPS images from our upload provider (or the seeded category photos) are accepted. */
 export const imageUrlSchema = z
   .string()
   .trim()
